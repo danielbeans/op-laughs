@@ -8,11 +8,12 @@ from collections.abc import AsyncGenerator
 import fastapi
 from fastapi import exceptions, responses
 
-from op_laughs import routes, schemas
+from op_laughs import logging, routes, schemas
 from op_laughs.db import postgres, s3
 
 
 def create_app() -> fastapi.FastAPI:
+    logging.configure_logging()
     app = fastapi.FastAPI(
         title="OP Laughs API",
         version="1",
