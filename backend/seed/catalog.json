@@ -1,0 +1,81 @@
+{
+  "characters": [
+    {
+      "slug": "monkey-d-luffy",
+      "name": "Monkey D. Luffy",
+      "epithet": "Straw Hat",
+      "portrait_color": "#d64541",
+      "laughs": [
+        {
+          "romanized": "Shishishi",
+          "japanese": "ししし",
+          "notes": "Luffy's gleeful laugh",
+          "clips": [
+            {
+              "content_type": "audio/wav",
+              "duration_ms": 900,
+              "source": "episode",
+              "source_number": 4,
+              "timestamp_ms": 61000,
+              "tone_hz": 523
+            },
+            {
+              "content_type": "audio/wav",
+              "duration_ms": 800,
+              "source": "chapter",
+              "source_number": 1,
+              "timestamp_ms": null,
+              "tone_hz": 523
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "marshall-d-teach",
+      "name": "Marshall D. Teach",
+      "epithet": "Blackbeard",
+      "portrait_color": "#3b3b98",
+      "laughs": [
+        {
+          "romanized": "Zehahaha",
+          "japanese": "ゼハハハ",
+          "notes": "Blackbeard's booming laugh",
+          "clips": [
+            {
+              "content_type": "audio/wav",
+              "duration_ms": 1200,
+              "source": "episode",
+              "source_number": 151,
+              "timestamp_ms": 12000,
+              "tone_hz": 196
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "edward-newgate",
+      "name": "Edward Newgate",
+      "epithet": "Whitebeard",
+      "portrait_color": "#e8e8e8",
+      "laughs": [
+        {
+          "romanized": "Gurararara",
+          "japanese": "ぐらららら",
+          "notes": "Whitebeard's laugh",
+          "clips": [
+            {
+              "content_type": "audio/wav",
+              "duration_ms": 1000,
+              "source": "episode",
+              "source_number": 461,
+              "timestamp_ms": 30000,
+              "tone_hz": 147
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
