@@ -28,11 +28,37 @@ target-version = "py314"
 
 [tool.ruff.lint]
 # E/W pycodestyle, F pyflakes, I isort, B bugbear, UP pyupgrade, S bandit (security),
-# SIM simplify, DTZ naive datetimes, RUF ruff-specific.
-select = ["E", "W", "F", "I", "B", "UP", "S", "SIM", "DTZ", "RUF"]
+# SIM simplify, DTZ naive datetimes, RUF ruff-specific, ANN annotations, RET returns,
+# PT pytest style, T20 print.
+select = [
+    "E",
+    "W",
+    "F",
+    "I",
+    "B",
+    "UP",
+    "S",
+    "SIM",
+    "DTZ",
+    "RUF",
+    "ANN",
+    "RET",
+    "PT",
+    "T20",
+    "TD001",
+    "TD004",
+    "TD005",
+    "TD006",
+    "TD007",
+]
+
+[tool.ruff.lint.flake8-pytest-style]
+parametrize-names-type = "csv"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"] # pytest asserts; fake credentials
+"op_laughs/openapi.py" = ["T201"] # script
+"../infra/dev/create_bucket.py" = ["T201"] # dev script
 
 [tool.ty.terminal]
 error-on-warning = true
