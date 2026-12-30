@@ -1,12 +1,9 @@
-import logging
-
 import botocore.exceptions
 import fastapi
 import sqlalchemy.exc
+from loguru import logger
 
 from op_laughs import dependencies, schemas
-
-logger = logging.getLogger(__name__)
 
 router = fastapi.APIRouter(tags=["health"])
 
@@ -37,13 +34,13 @@ def readyz(
     try:
         postgres_service.ping()
     except sqlalchemy.exc.SQLAlchemyError:
-        logger.exception("readiness: database unavailable")
+        logger.bind(dependency="database").error("readiness: database unavailable")
         readiness.database = False
 
     try:
         s3_service.ping()
     except botocore.exceptions.BotoCoreError, botocore.exceptions.ClientError:
-        logger.exception("readiness: storage unavailable")
+        logger.bind(dependency="storage").error("readiness: storage unavailable")
         readiness.storage = False
 
     if not (readiness.database and readiness.storage):

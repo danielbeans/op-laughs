@@ -19,5 +19,8 @@ class Settings(pydantic_settings.BaseSettings):
     s3_secret_access_key: pydantic.SecretStr
     s3_use_path_style: bool = False
 
+    # Logging Settings
+    log_level: str = "INFO"
+
 
 settings = Settings()
