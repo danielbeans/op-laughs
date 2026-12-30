@@ -3,7 +3,10 @@ import pydantic_settings
 
 
 class Settings(pydantic_settings.BaseSettings):
-    """Runtime config from environment variables. Missing values fail at startup."""
+    """Runtime config from environment variables.
+
+    BaseSettings default behavior: missing values fail at startup.
+    """
 
     # PostgreSQL Settings
     database_url: pydantic.SecretStr
