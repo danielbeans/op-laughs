@@ -2,7 +2,7 @@
 .DEFAULT_GOAL := help
 .PHONY: help setup up down logs psql dev dev-api dev-web migrate-up migrate-down migrate-new \
 	gen gen-check fmt fmt-check lint types test-api test-web test-fast test lock-check \
-	build-web images reset
+	build-web images reset seed
 
 # Real environment variables win over .env.
 export UV_ENV_FILE := $(CURDIR)/.env
@@ -50,6 +50,9 @@ dev-web: .env $(WEB_DEPS) ## Run only the frontend
 
 migrate-up: up ## Apply all migrations
 	$(UV) alembic upgrade head
+
+seed: migrate-up ## Upsert the dev catalog and upload its media
+	$(UV) python -m op_laughs.seed
 
 migrate-down: up ## Revert the last migration
 	$(UV) alembic downgrade -1
