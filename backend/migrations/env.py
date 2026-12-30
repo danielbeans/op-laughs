@@ -1,20 +1,14 @@
-from importlib import import_module
-
 from alembic import context
 
-from op_laughs.config import Settings
-from op_laughs.db import Base, make_engine
-
-# Importing a models module registers its tables on Base.metadata.
-for area in ("catalog",):
-    import_module(f"op_laughs.{area}.models")
+from op_laughs import models
+from op_laughs.db import postgres
 
 if context.is_offline_mode():
     raise SystemExit("offline migrations are not supported")
 
-engine = make_engine(Settings())
-with engine.connect() as connection:
-    context.configure(connection=connection, target_metadata=Base.metadata)
+postgres_service = postgres.PostgresService()
+with postgres_service.get_engine().connect() as connection:
+    context.configure(connection=connection, target_metadata=models.core.Base.metadata)
     with context.begin_transaction():
         context.run_migrations()
-engine.dispose()
+postgres_service.close()

@@ -1,53 +1,57 @@
+import pathlib
+import uuid
 from collections.abc import Iterator
-from pathlib import Path
-from uuid import uuid4
 
+import alembic.config
+import pydantic
 import pytest
+import sqlalchemy
 from alembic import command
-from alembic.config import Config
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, make_url, text
-from sqlalchemy.orm import Session
+from fastapi import testclient
+from sqlalchemy import orm
 
-from op_laughs.config import Settings
-from op_laughs.db import make_engine
-from op_laughs.main import create_app
+from op_laughs import config, main
+from op_laughs.db import postgres
 
 
 @pytest.fixture
-def alembic_config() -> Config:
-    return Config(toml_file=Path(__file__).parents[1] / "pyproject.toml")
+def alembic_config() -> alembic.config.Config:
+    pyproject = pathlib.Path(__file__).parents[1] / "pyproject.toml"
+    return alembic.config.Config(toml_file=pyproject)
 
 
 @pytest.fixture
-def empty_database(monkeypatch) -> Iterator[None]:
-    """Point DATABASE_URL at a new database, dropped afterwards."""
-    url = make_url(Settings().database_url.get_secret_value())
-    name = f"test_{uuid4().hex}"
-    admin = create_engine(url, isolation_level="AUTOCOMMIT")
+def empty_database(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Point the settings at a new database, dropped afterwards."""
+    url = sqlalchemy.make_url(config.settings.database_url.get_secret_value())
+    name = f"test_{uuid.uuid4().hex}"
+    admin = sqlalchemy.create_engine(url, isolation_level="AUTOCOMMIT")
+
     with admin.connect() as connection:
-        connection.execute(text(f"CREATE DATABASE {name}"))
+        connection.execute(sqlalchemy.text(f"CREATE DATABASE {name}"))
         try:
             new_url = url.set(database=name).render_as_string(hide_password=False)
-            monkeypatch.setenv("DATABASE_URL", new_url)
+            monkeypatch.setattr(
+                config.settings, "database_url", pydantic.SecretStr(new_url)
+            )
             yield
         finally:
-            connection.execute(text(f"DROP DATABASE {name} WITH (FORCE)"))
+            connection.execute(sqlalchemy.text(f"DROP DATABASE {name} WITH (FORCE)"))
     admin.dispose()
 
 
 @pytest.fixture
-def client(empty_database, alembic_config) -> Iterator[TestClient]:
+def client(
+    empty_database: None, alembic_config: alembic.config.Config
+) -> Iterator[testclient.TestClient]:
     """The app on a migrated database without rows."""
     command.upgrade(alembic_config, "head")
-    with TestClient(create_app()) as client:
+    with testclient.TestClient(main.create_app()) as client:
         yield client
 
 
 @pytest.fixture
-def session(client) -> Iterator[Session]:
+def session(client: testclient.TestClient) -> Iterator[orm.Session]:
     """A session on the client's database. Commit to make rows visible to it."""
-    engine = make_engine(Settings())
-    with Session(engine) as session:
+    with orm.Session(postgres.POSTGRES_SERVICE.get_engine()) as session:
         yield session
-    engine.dispose()

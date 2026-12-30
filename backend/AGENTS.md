@@ -4,25 +4,25 @@ FastAPI service. Repo-wide rules live in `../AGENTS.md`; run commands through th
 
 ## Layout
 
-- `op_laughs/main.py`: `create_app()` factory; the lifespan builds the engine and S3 client onto `app.state`
-- `op_laughs/config.py`: `Settings`, read from the environment at startup
-- `op_laughs/db.py`: SQLAlchemy `Base` and engine
-- `op_laughs/storage.py`: S3 client
-- `op_laughs/deps.py`: route dependencies: `SessionDep`, and `MediaUrl` to turn an object key into a presigned URL
-- `op_laughs/errors.py`: the error shape, domain errors, and their status codes
-- `op_laughs/health.py`: `/healthz` (process up), `/readyz` (database and bucket reachable)
-- `op_laughs/catalog/`: characters, laughs, clips
+- `op_laughs/main.py`: `create_app()` factory, lifespan, exception handlers
+- `op_laughs/config.py`: `settings`, read from the environment on import
+- `op_laughs/dependencies.py`: route dependencies, named `…Dep`
+- `op_laughs/db/`: one service class per external store (`postgres.py`, `s3.py`), each with a module-level instance that the lifespan opens and closes
+- `op_laughs/routes/`: HTTP; `__init__.py` collects the routers
+- `op_laughs/schemas/`: Pydantic
+- `op_laughs/models/`: SQLAlchemy
+- `op_laughs/services/`: queries and rules
 - `migrations/`: Alembic; config is in `pyproject.toml`
-- `tests/`: pytest
+- `tests/`: pytest, mirroring `op_laughs/`
 
-Add each area as a package, `op_laughs/<area>/`: `routes.py` (HTTP), `schemas.py` (Pydantic), `models.py` (SQLAlchemy), `services.py` (queries and rules). Services never import FastAPI or `schemas.py`. List every area in `migrations/env.py`, or autogenerate won't see its tables.
+Each area has one file of the same name in `routes/`, `schemas/`, `models/`, and `services/`, such as `catalog.py`; shared pieces and health checks are in `core.py`. Export new files from the package's `__init__.py`: migrations only see tables exported from `models/`. Services never import FastAPI or `schemas`.
 
 ## HTTP
 
 - API routes live under `/api/v1`; health checks are unversioned.
 - Every route declares its response type. Run `make gen` after changing a route or schema.
 - Use `def` handlers: SQLAlchemy and boto3 are used synchronously here, and either one would block the event loop inside `async def`.
-- One JSON error shape, `Error`. Services raise domain errors; `errors.py` maps them to status codes. Declare a route's error responses with it. Never return SQL or S3 error text; log it.
+- One JSON error shape, `schemas.core.ErrorResponse`. Services return `None` for a missing row; the route raises `fastapi.HTTPException`. Declare a route's error responses. Never return SQL or S3 error text; log it.
 
 ## Database
 

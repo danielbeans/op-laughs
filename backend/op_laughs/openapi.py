@@ -2,7 +2,7 @@
 
 import json
 
-from op_laughs.main import create_app
+from op_laughs import main
 
 if __name__ == "__main__":
-    print(json.dumps(create_app().openapi(), indent=2, ensure_ascii=False))
+    print(json.dumps(main.create_app().openapi(), indent=2, ensure_ascii=False))

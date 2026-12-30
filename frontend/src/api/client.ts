@@ -2,9 +2,9 @@ import createClient from "openapi-fetch"
 
 import type { components, paths } from "./schema.gen"
 
-export type Character = components["schemas"]["Character"]
-export type Clip = components["schemas"]["Clip"]
-export type Laugh = components["schemas"]["Laugh"]
+export type Character = components["schemas"]["CharacterResponse"]
+export type Clip = components["schemas"]["ClipResponse"]
+export type Laugh = components["schemas"]["LaughResponse"]
 
 export const client = createClient<paths>({ baseUrl: window.location.origin })
 

@@ -1,14 +1,20 @@
-from pydantic import SecretStr
-from pydantic_settings import BaseSettings
+import pydantic
+import pydantic_settings
 
 
-class Settings(BaseSettings):
+class Settings(pydantic_settings.BaseSettings):
     """Runtime config from environment variables. Missing values fail at startup."""
 
-    database_url: SecretStr
+    # PostgreSQL Settings
+    database_url: pydantic.SecretStr
+
+    # S3 Settings
     s3_endpoint: str
     s3_region: str
     s3_bucket: str
     s3_access_key_id: str
-    s3_secret_access_key: SecretStr
+    s3_secret_access_key: pydantic.SecretStr
     s3_use_path_style: bool = False
+
+
+settings = Settings()

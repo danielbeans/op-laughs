@@ -99,76 +99,130 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** Character */
-        Character: {
-            /** Slug */
+        /** CharacterResponse */
+        CharacterResponse: {
+            /**
+             * Slug
+             * @description Unique name used in URLs
+             */
             slug: string;
-            /** Name */
+            /**
+             * Name
+             * @description Character name
+             */
             name: string;
-            /** Epithet */
+            /**
+             * Epithet
+             * @description Character epithet
+             */
             epithet: string | null;
-            /** Portrait Url */
+            /**
+             * Portrait Url
+             * @description Temporary URL of the portrait
+             */
             portrait_url: string | null;
         };
-        /** CharacterRef */
-        CharacterRef: {
-            /** Slug */
+        /** CharacterSummaryResponse */
+        CharacterSummaryResponse: {
+            /**
+             * Slug
+             * @description Unique name used in URLs
+             */
             slug: string;
-            /** Name */
+            /**
+             * Name
+             * @description Character name
+             */
             name: string;
         };
-        /** Clip */
-        Clip: {
-            /** Url */
+        /** ClipResponse */
+        ClipResponse: {
+            /**
+             * Url
+             * @description Temporary URL of the audio
+             */
             url: string;
-            /** Content Type */
+            /**
+             * Content Type
+             * @description Audio media type
+             */
             content_type: string;
-            /** Duration Ms */
+            /**
+             * Duration Ms
+             * @description Length in milliseconds
+             */
             duration_ms: number;
             /**
              * Source
+             * @description Anime episode or manga chapter
              * @enum {string}
              */
             source: "episode" | "chapter";
-            /** Source Number */
+            /**
+             * Source Number
+             * @description Episode or chapter number
+             */
             source_number: number;
-            /** Timestamp Ms */
+            /**
+             * Timestamp Ms
+             * @description Where the laugh starts in the episode, in milliseconds
+             */
             timestamp_ms: number | null;
         };
-        /**
-         * Error
-         * @description Body of every error response.
-         */
-        Error: {
-            /** Detail */
+        /** ErrorResponse */
+        ErrorResponse: {
+            /**
+             * Detail
+             * @description What went wrong
+             */
             detail: string;
         };
-        /** Health */
-        Health: {
+        /** HealthResponse */
+        HealthResponse: {
             /**
              * Status
+             * @description Always ok while the process is up
              * @default ok
              * @constant
              */
             status: "ok";
         };
-        /** Laugh */
-        Laugh: {
-            character: components["schemas"]["CharacterRef"];
-            /** Romanized */
+        /** LaughResponse */
+        LaughResponse: {
+            /** @description Who laughs */
+            character: components["schemas"]["CharacterSummaryResponse"];
+            /**
+             * Romanized
+             * @description Spelling in Latin letters
+             */
             romanized: string;
-            /** Japanese */
+            /**
+             * Japanese
+             * @description Spelling in Japanese
+             */
             japanese: string | null;
-            /** Notes */
+            /**
+             * Notes
+             * @description Notes about the laugh
+             */
             notes: string | null;
-            /** Clips */
-            clips: components["schemas"]["Clip"][];
+            /**
+             * Clips
+             * @description Recordings
+             */
+            clips: components["schemas"]["ClipResponse"][];
         };
-        /** Readiness */
-        Readiness: {
-            /** Database */
+        /** ReadinessResponse */
+        ReadinessResponse: {
+            /**
+             * Database
+             * @description Whether the database answers
+             */
             database: boolean;
-            /** Storage */
+            /**
+             * Storage
+             * @description Whether the bucket is reachable
+             */
             storage: boolean;
         };
     };
@@ -195,7 +249,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Health"];
+                    "application/json": components["schemas"]["HealthResponse"];
                 };
             };
         };
@@ -215,7 +269,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Readiness"];
+                    "application/json": components["schemas"]["ReadinessResponse"];
                 };
             };
             /** @description Service Unavailable */
@@ -224,7 +278,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Readiness"];
+                    "application/json": components["schemas"]["ReadinessResponse"];
                 };
             };
         };
@@ -244,7 +298,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Character"][];
+                    "application/json": components["schemas"]["CharacterResponse"][];
                 };
             };
         };
@@ -266,7 +320,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Character"];
+                    "application/json": components["schemas"]["CharacterResponse"];
                 };
             };
             /** @description Not Found */
@@ -275,7 +329,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Error"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Unprocessable Content */
@@ -284,7 +338,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Error"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -309,7 +363,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Laugh"][];
+                    "application/json": components["schemas"]["LaughResponse"][];
                 };
             };
             /** @description Unprocessable Content */
@@ -318,7 +372,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Error"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

@@ -19,7 +19,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Health"
+                  "$ref": "#/components/schemas/HealthResponse"
                 }
               }
             }
@@ -41,7 +41,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Readiness"
+                  "$ref": "#/components/schemas/ReadinessResponse"
                 }
               }
             }
@@ -51,7 +51,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Readiness"
+                  "$ref": "#/components/schemas/ReadinessResponse"
                 }
               }
             }
@@ -73,7 +73,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/Character"
+                    "$ref": "#/components/schemas/CharacterResponse"
                   },
                   "type": "array",
                   "title": "Response List Characters Api V1 Characters Get"
@@ -109,7 +109,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Character"
+                  "$ref": "#/components/schemas/CharacterResponse"
                 }
               }
             }
@@ -118,7 +118,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
@@ -128,7 +128,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
@@ -187,7 +187,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/Laugh"
+                    "$ref": "#/components/schemas/LaughResponse"
                   },
                   "title": "Response List Laughs Api V1 Laughs Get"
                 }
@@ -198,7 +198,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
@@ -210,15 +210,17 @@
   },
   "components": {
     "schemas": {
-      "Character": {
+      "CharacterResponse": {
         "properties": {
           "slug": {
             "type": "string",
-            "title": "Slug"
+            "title": "Slug",
+            "description": "Unique name used in URLs"
           },
           "name": {
             "type": "string",
-            "title": "Name"
+            "title": "Name",
+            "description": "Character name"
           },
           "epithet": {
             "anyOf": [
@@ -229,7 +231,8 @@
                 "type": "null"
               }
             ],
-            "title": "Epithet"
+            "title": "Epithet",
+            "description": "Character epithet"
           },
           "portrait_url": {
             "anyOf": [
@@ -240,7 +243,8 @@
                 "type": "null"
               }
             ],
-            "title": "Portrait Url"
+            "title": "Portrait Url",
+            "description": "Temporary URL of the portrait"
           }
         },
         "type": "object",
@@ -250,17 +254,19 @@
           "epithet",
           "portrait_url"
         ],
-        "title": "Character"
+        "title": "CharacterResponse"
       },
-      "CharacterRef": {
+      "CharacterSummaryResponse": {
         "properties": {
           "slug": {
             "type": "string",
-            "title": "Slug"
+            "title": "Slug",
+            "description": "Unique name used in URLs"
           },
           "name": {
             "type": "string",
-            "title": "Name"
+            "title": "Name",
+            "description": "Character name"
           }
         },
         "type": "object",
@@ -268,21 +274,24 @@
           "slug",
           "name"
         ],
-        "title": "CharacterRef"
+        "title": "CharacterSummaryResponse"
       },
-      "Clip": {
+      "ClipResponse": {
         "properties": {
           "url": {
             "type": "string",
-            "title": "Url"
+            "title": "Url",
+            "description": "Temporary URL of the audio"
           },
           "content_type": {
             "type": "string",
-            "title": "Content Type"
+            "title": "Content Type",
+            "description": "Audio media type"
           },
           "duration_ms": {
             "type": "integer",
-            "title": "Duration Ms"
+            "title": "Duration Ms",
+            "description": "Length in milliseconds"
           },
           "source": {
             "type": "string",
@@ -290,11 +299,13 @@
               "episode",
               "chapter"
             ],
-            "title": "Source"
+            "title": "Source",
+            "description": "Anime episode or manga chapter"
           },
           "source_number": {
             "type": "integer",
-            "title": "Source Number"
+            "title": "Source Number",
+            "description": "Episode or chapter number"
           },
           "timestamp_ms": {
             "anyOf": [
@@ -305,7 +316,8 @@
                 "type": "null"
               }
             ],
-            "title": "Timestamp Ms"
+            "title": "Timestamp Ms",
+            "description": "Where the laugh starts in the episode, in milliseconds"
           }
         },
         "type": "object",
@@ -317,42 +329,45 @@
           "source_number",
           "timestamp_ms"
         ],
-        "title": "Clip"
+        "title": "ClipResponse"
       },
-      "Error": {
+      "ErrorResponse": {
         "properties": {
           "detail": {
             "type": "string",
-            "title": "Detail"
+            "title": "Detail",
+            "description": "What went wrong"
           }
         },
         "type": "object",
         "required": [
           "detail"
         ],
-        "title": "Error",
-        "description": "Body of every error response."
+        "title": "ErrorResponse"
       },
-      "Health": {
+      "HealthResponse": {
         "properties": {
           "status": {
             "type": "string",
             "const": "ok",
             "title": "Status",
+            "description": "Always ok while the process is up",
             "default": "ok"
           }
         },
         "type": "object",
-        "title": "Health"
+        "title": "HealthResponse"
       },
-      "Laugh": {
+      "LaughResponse": {
         "properties": {
           "character": {
-            "$ref": "#/components/schemas/CharacterRef"
+            "$ref": "#/components/schemas/CharacterSummaryResponse",
+            "description": "Who laughs"
           },
           "romanized": {
             "type": "string",
-            "title": "Romanized"
+            "title": "Romanized",
+            "description": "Spelling in Latin letters"
           },
           "japanese": {
             "anyOf": [
@@ -363,7 +378,8 @@
                 "type": "null"
               }
             ],
-            "title": "Japanese"
+            "title": "Japanese",
+            "description": "Spelling in Japanese"
           },
           "notes": {
             "anyOf": [
@@ -374,14 +390,16 @@
                 "type": "null"
               }
             ],
-            "title": "Notes"
+            "title": "Notes",
+            "description": "Notes about the laugh"
           },
           "clips": {
             "items": {
-              "$ref": "#/components/schemas/Clip"
+              "$ref": "#/components/schemas/ClipResponse"
             },
             "type": "array",
-            "title": "Clips"
+            "title": "Clips",
+            "description": "Recordings"
           }
         },
         "type": "object",
@@ -392,17 +410,19 @@
           "notes",
           "clips"
         ],
-        "title": "Laugh"
+        "title": "LaughResponse"
       },
-      "Readiness": {
+      "ReadinessResponse": {
         "properties": {
           "database": {
             "type": "boolean",
-            "title": "Database"
+            "title": "Database",
+            "description": "Whether the database answers"
           },
           "storage": {
             "type": "boolean",
-            "title": "Storage"
+            "title": "Storage",
+            "description": "Whether the bucket is reachable"
           }
         },
         "type": "object",
@@ -410,7 +430,7 @@
           "database",
           "storage"
         ],
-        "title": "Readiness"
+        "title": "ReadinessResponse"
       }
     }
   }

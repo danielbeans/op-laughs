@@ -1,16 +1,19 @@
 """Create the dev bucket if it is missing. Run by `make up`, dev only."""
 
-from botocore.exceptions import ClientError
+import botocore.exceptions
+import fastapi
 
-from op_laughs.config import Settings
-from op_laughs.storage import make_s3_client
+from op_laughs import config
+from op_laughs.db import s3
 
-settings = Settings()
-s3 = make_s3_client(settings)
-try:
-    s3.head_bucket(Bucket=settings.s3_bucket)
-except ClientError as error:
-    if error.response["ResponseMetadata"]["HTTPStatusCode"] != 404:
-        raise
-    s3.create_bucket(Bucket=settings.s3_bucket)
-    print(f"created bucket {settings.s3_bucket}")
+if __name__ == "__main__":
+    s3_service = s3.S3Service()
+    bucket = config.settings.s3_bucket
+    try:
+        s3_service.ping()
+    except botocore.exceptions.ClientError as e:
+        status_code = e.response["ResponseMetadata"]["HTTPStatusCode"]
+        if status_code != fastapi.status.HTTP_404_NOT_FOUND:
+            raise
+        s3_service.get_client().create_bucket(Bucket=bucket)
+        print(f"Created bucket {bucket}")
