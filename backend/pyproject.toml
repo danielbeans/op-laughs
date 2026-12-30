@@ -1,0 +1,59 @@
+[project]
+name = "op-laughs"
+version = "0.1.0"
+description = "OP Laughs API: One Piece character laughs, their spellings, and audio clips."
+requires-python = ">=3.14"
+dependencies = [
+    "alembic>=1.20.1",
+    "boto3>=1.45.10",
+    "fastapi>=0.170.4",
+    "psycopg[binary]>=3.3.11",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy>=2.1.10",
+    "uvicorn>=0.58.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.4",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
+]
+
+[tool.ruff]
+target-version = "py314"
+
+[tool.ruff.lint]
+# E/W pycodestyle, F pyflakes, I isort, B bugbear, UP pyupgrade, S bandit (security),
+# SIM simplify, DTZ naive datetimes, RUF ruff-specific.
+select = ["E", "W", "F", "I", "B", "UP", "S", "SIM", "DTZ", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"] # pytest asserts; fake credentials
+
+[tool.ty.terminal]
+error-on-warning = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = ["--strict-markers", "-p", "no:cacheprovider"]
+markers = ["integration: needs the compose services; excluded from `./check.sh fast`, runs in `./check.sh full`"]
+filterwarnings = ["error::DeprecationWarning:op_laughs.*"]
+
+[tool.coverage.run]
+source = ["op_laughs"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 85
+
+[tool.alembic]
+script_location = "%(here)s/migrations"
+file_template = "%%(year)d%%(month).2d%%(day).2d_%%(hour).2d%%(minute).2d_%%(slug)s"
+timezone = "UTC"

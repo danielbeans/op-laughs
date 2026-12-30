@@ -1,0 +1,33 @@
+# Dev services only. The API and frontend run on the host; see AGENTS.md.
+services:
+  postgres:
+    image: postgres:18.7-trixie
+    environment:
+      POSTGRES_USER: op_laughs
+      POSTGRES_PASSWORD: dev
+      POSTGRES_DB: op_laughs
+    ports: ["127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"]
+    volumes: ["pgdata:/var/lib/postgresql"]
+    healthcheck:
+      # TCP, because the image's init phase answers on the unix socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "op_laughs"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  s3:
+    image: chrislusf/seaweedfs:4.59
+    command: ["server", "-s3", "-s3.config=/etc/seaweedfs/s3.json", "-dir=/data", "-ip.bind=0.0.0.0"]
+    ports: ["127.0.0.1:${S3_HOST_PORT:-8333}:8333"]
+    volumes:
+      - s3data:/data
+      - ./infra/dev/seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+volumes:
+  pgdata:
+  s3data:

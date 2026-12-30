@@ -1,86 +1,43 @@
-# AGENTS.md — backend (Go API)
+# Backend
 
-Repo-wide rules live in `../AGENTS.md`. Run commands through the root Makefile (`make test-backend`, `make gen`, `make sh-backend`); don't assume host Go.
+FastAPI service. Repo-wide rules live in `../AGENTS.md`; run commands through the root Makefile.
 
 ## Layout
 
-```
-backend/
-├── cmd/api/main.go         # entrypoint; subcommands: `serve` (default), `migrate up|down|status`
-├── api/
-│   ├── openapi.yaml        # API contract (source of truth)
-│   └── oapi-codegen.yaml   # codegen config
-├── internal/
-│   ├── config/             # env → typed Config; fail fast on missing/invalid
-│   ├── httpapi/            # handlers implementing the generated strict server interface
-│   │   └── api.gen.go      # generated, do not edit
-│   ├── catalog/            # domain logic: characters, laughs, clips
-│   ├── db/
-│   │   ├── migrations/     # goose SQL migrations, embedded via embed.FS
-│   │   ├── queries/        # sqlc input (*.sql)
-│   │   └── sqlc/           # sqlc output, do not edit
-│   └── storage/            # S3 client wrapper: presign PUT/GET, head, delete
-├── sqlc.yaml
-├── .air.toml
-├── Dockerfile              # prod: multi-stage → gcr.io/distroless/static-debian12:nonroot
-└── Dockerfile.dev          # dev: golang image + air, runs as HOST_UID:HOST_GID
-```
+- `op_laughs/main.py`: `create_app()` factory; the lifespan builds the engine and S3 client onto `app.state`
+- `op_laughs/config.py`: `Settings`, read from the environment at startup
+- `op_laughs/db.py`: SQLAlchemy `Base` and engine
+- `op_laughs/storage.py`: S3 client
+- `op_laughs/health.py`: `/healthz` (process up), `/readyz` (database and bucket reachable)
+- `migrations/`: Alembic; config is in `pyproject.toml`
+- `tests/`: pytest
 
-Dependency direction: `httpapi` → `catalog` → `db/sqlc`, `storage`. `catalog` never imports `httpapi` or generated HTTP types; map at the handler boundary.
-
-## Hot reload (air)
-
-`.air.toml` essentials, which must stay this way:
-
-- `cmd = "go build -o /tmp/bin/api ./cmd/api"`, `bin = "/tmp/bin/api"`: build output stays outside the bind mount (no root-owned or stray artifacts in the repo).
-- `tmp_dir` is gitignored if it lands in-tree.
-- `poll = true`: required for reliable reloads through macOS Docker file sharing (see root AGENTS.md).
-- `include_ext = ["go", "sql", "yaml"]`; exclude `*_test.go` from triggering restarts.
-- `send_interrupt = true` with a short `kill_delay`, so the server's graceful shutdown path runs on every reload.
-
-`GOMODCACHE` and `GOCACHE` point at named volumes. Don't `go mod vendor`.
+Add each area as a package, `op_laughs/<area>/`: `routes.py` (HTTP), `schemas.py` (Pydantic), `models.py` (SQLAlchemy), `services.py` (queries and rules). Services never import FastAPI or `schemas.py`. Import every `models.py` in `migrations/env.py`, or autogenerate won't see its tables.
 
 ## HTTP
 
-- Stdlib `net/http` + `http.ServeMux` method/path patterns. No web framework.
-- Handlers implement the oapi-codegen **strict** server interface (`std-http-server`). To add an endpoint, edit `api/openapi.yaml`, run `make gen`, then implement the new interface method. The compiler tells you what's missing.
-- All API routes live under `/api/v1`. Unversioned: `GET /healthz` (process up) and `GET /readyz` (DB ping + storage reachable).
-- Errors: one JSON error shape defined in the OpenAPI spec. Domain errors (`catalog.ErrNotFound`, validation errors) map to status codes in one place in `httpapi`. Never leak SQL or S3 error text to clients; log it.
-- `context.Context` flows from the request into every DB and storage call. No `context.Background()` below `main`.
-- Server has explicit read/write/idle timeouts and shuts down gracefully on SIGINT/SIGTERM.
-- Logging: `log/slog` JSON handler, one request log line (method, route, status, duration, request id). Log level via env.
+- API routes live under `/api/v1`; health checks are unversioned.
+- Every route declares its response type. Run `make gen` after changing a route or schema.
+- Use `def` handlers: SQLAlchemy and boto3 are used synchronously here, and either one would block the event loop inside `async def`.
+- One JSON error shape. Domain errors map to status codes in one place. Never return SQL or S3 error text; log it.
 
 ## Database
 
-- pgx/v5 pool (`pgxpool`), created once in `main` and injected. sqlc with `sql_package: "pgx/v5"`.
-- New query: add SQL to `internal/db/queries/*.sql`, run `make gen`, and call the generated method. No hand-built SQL strings, no ORM.
-- Migrations: `make migrate-new name=…` creates a goose SQL file. Each migration has a working `-- +goose Down`. Merged migrations are immutable.
-- Migrations are embedded in the binary and run via `api migrate up`: `make migrate-up` locally, a release step in prod. The server never auto-migrates on start.
-- IDs: UUIDs (`uuid` column, generated in Postgres). Timestamps: `timestamptz`, UTC.
-- Human-facing identifiers (character slugs like `monkey-d-luffy`) are unique, indexed, and used in URLs. UUIDs stay internal to the API.
-- Multi-step writes (e.g. create laugh + clip rows) run in one transaction via sqlc's `WithTx`.
+- SQLAlchemy 2 style: `Mapped[...]` models and `select()`. No SQL built from strings.
+- One session per request; a multi-step write is one transaction.
+- Read generated migrations before applying them. Each needs a working `downgrade()`.
+- IDs are UUIDs generated in Postgres and stay internal. Slugs (`monkey-d-luffy`) are unique and used in URLs. Timestamps are `timestamptz` in UTC.
 
 ## Object storage
 
-- aws-sdk-go-v2 `s3` client, configured from env: `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_USE_PATH_STYLE`.
-  - Local: endpoint `http://s3:8333`, path-style `true`. Prod (Spaces): `https://<region>.digitaloceanspaces.com`, path-style `false`.
-- Set `RequestChecksumCalculation` and `ResponseChecksumValidation` to `WhenRequired`. The SDK's default checksum behavior is not supported by all S3-compatible stores.
-- **Two clients:** internal calls (head/delete) use `S3_ENDPOINT`. Presigned URLs must be signed against `S3_PUBLIC_ENDPOINT` (`http://localhost:8333` in dev), because the host is part of the signature and the browser can't resolve `s3`.
-- Upload flow: client requests upload → backend validates content type/size and returns presigned PUT (short expiry) + object key → browser PUTs directly → client confirms → backend `HeadObject`s to verify, then writes the `clips` row.
-- Object keys: `clips/<laugh-id>/<clip-id>.<ext>`, `portraits/<character-id>.<ext>`. Never derived from user-supplied filenames.
-- Allowed audio types: `audio/mpeg`, `audio/ogg`, `audio/webm`, `audio/mp4`. Enforce a max size in config.
+- Dev uses path-style addressing; Spaces uses virtual-host style (`S3_USE_PATH_STYLE=false`).
+- `S3_ENDPOINT` must be reachable from the browser too, because the host is part of a presigned URL's signature.
+- Upload flow: the API validates content type and size and returns a short-lived presigned PUT and object key → the browser PUTs → the client confirms → the API checks the object with `head_object`, then writes the `clips` row.
+- Object keys: `clips/<laugh-id>/<clip-id>.<ext>`, `portraits/<character-id>.<ext>`. Never derived from user filenames.
+- Allowed audio: `audio/mpeg`, `audio/ogg`, `audio/webm`, `audio/mp4`, with a configured maximum size.
 
-## Testing
+## Tests
 
-- `make test-backend` runs `go test ./...` in the dev container against the compose Postgres, using a separate test database created and migrated by the test harness.
-- Domain and DB behavior: integration tests against real Postgres. Don't mock sqlc.
-- Handlers: `httptest` through the real mux + strict server wiring.
-- Storage: test against the compose SeaweedFS bucket under a test key prefix; clean up after.
-- Table-driven tests. `t.Parallel()` where there's no shared DB state.
-
-## Style
-
-- `gofmt`/`goimports` clean; `golangci-lint` via `make lint`.
-- Wrap errors with context: `fmt.Errorf("get character %q: %w", slug, err)`.
-- No package-level mutable state; dependencies are passed via structs built in `main`.
-- No `panic` outside `main` init.
+- Tests that need Postgres or S3 are marked `integration`: they run in `make test` and `./check.sh full`, not in the fast gate.
+- Test database behavior against real Postgres and storage against SeaweedFS; don't mock them. Leave the dev data as you found it: roll back transactions, and use and clean up a test key prefix.
+- Test routes through `TestClient` and the real app.

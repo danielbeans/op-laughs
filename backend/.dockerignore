@@ -1,0 +1,6 @@
+*
+!pyproject.toml
+!uv.lock
+!op_laughs/
+!migrations/
+**/__pycache__/

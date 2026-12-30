@@ -1,15 +1,15 @@
 # AGENTS.md — frontend (React + TypeScript + TanStack)
 
-Repo-wide rules live in `../AGENTS.md`. Run commands through the root Makefile (`make test-frontend`, `make fe-add pkg=…`, `make sh-frontend`); don't assume host Node.
+Not started: this is the plan. Repo-wide rules live in `../AGENTS.md`. Tools run on the host, like the backend's. When scaffolding, pin Node and pnpm in the root `mise.toml`, add frontend steps to the make targets (`setup`, `dev`, `gen`, `gen-check`, `fmt`, `fmt-check`, `lint`, `types`, `test-fast`), and keep `./check.sh` under 25s.
 
 ## Stack
 
 - React + TypeScript (`strict`, `noUncheckedIndexedAccess`), Vite.
 - TanStack Router, file-based via `@tanstack/router-plugin/vite`; generates `src/routeTree.gen.ts` (committed, do not edit).
 - TanStack Query for all server state.
-- API client: `openapi-fetch` typed by `openapi-typescript` output from `../backend/api/openapi.yaml` → `src/api/schema.gen.ts` (do not edit; regenerate with `make gen`).
+- API client: `openapi-fetch` typed by `openapi-typescript` output from `../backend/openapi.json` → `src/api/schema.gen.ts` (do not edit; regenerate with `make gen`).
 - Tests: Vitest + Testing Library. Lint/format: ESLint (flat config, typescript-eslint) + Prettier.
-- pnpm; version pinned in `package.json` `packageManager` and installed in `Dockerfile.dev` to match.
+- pnpm; commit the lockfile.
 - Styling: **not chosen yet**. Ask before adding a CSS framework or component library.
 
 ## Layout
@@ -30,22 +30,15 @@ frontend/
 │   │   └── queries/        # queryOptions factories per resource
 │   ├── features/           # feature-scoped components/hooks (laughs, characters, upload, player)
 │   └── components/         # shared, domain-agnostic UI
-├── vite.config.ts
-├── Dockerfile              # prod: build → static server with SPA fallback
-└── Dockerfile.dev          # dev: node (Debian), Vite dev server, runs as HOST_UID:HOST_GID
+└── vite.config.ts
 ```
 
-## Dev server (container)
+## Dev server
 
 `vite.config.ts` must keep:
 
-- `server.host: true`, `server.port: 5173`, `server.strictPort: true`, so it's reachable through the compose port mapping and HMR's websocket port stays predictable.
-- `server.proxy['/api'] → 'http://backend:8080'` (compose service name). Code always calls relative `/api/v1/...`. Never hardcode `localhost:8080` or an absolute API origin.
-- `server.watch.usePolling` driven by `process.env.DEV_WATCH_POLLING === 'true'` (fallback for missed file events on macOS).
-
-`node_modules` inside the container is a named volume. Add deps only with `make fe-add pkg=…` so the lockfile is written as the host user and the container volume is updated. A host `pnpm install` for editor tooling is fine but never used by the container.
-
-`../backend/api/openapi.yaml` is mounted read-only into the frontend container for codegen.
+- `server.port: 5173`, `server.strictPort: true`.
+- `server.proxy['/api']` → the API dev server on `localhost`, port from `API_PORT`. Code always calls relative `/api/v1/...`; never hardcode an API origin.
 
 ## Data fetching
 
@@ -63,12 +56,10 @@ frontend/
 
 ## Conventions
 
-- Import paths must match file case exactly (Linux/Docker are case-sensitive; macOS is not).
 - Components: PascalCase files. Hooks: `useX.ts`. No default exports except where TanStack Router file routes require `Route` exports.
 - No `any`; no non-null `!` on API data. Handle the optional fields the schema declares.
 - Accessibility: play buttons have labels naming the character and laugh; keyboard-operable player.
 
 ## Testing
 
-- `make test-frontend` runs Vitest in the container.
 - Test user-visible behavior (renders the laugh list for a character, search params filter results, upload shows an error on rejected type). Mock at the network boundary (MSW or a stubbed openapi-fetch client), not TanStack internals.
