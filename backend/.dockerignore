@@ -3,4 +3,5 @@
 !uv.lock
 !op_laughs/
 !migrations/
+op_laughs/seed.py
 **/__pycache__/

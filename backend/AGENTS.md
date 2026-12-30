@@ -9,6 +9,8 @@ FastAPI service. Repo-wide rules live in `../AGENTS.md`; run commands through th
 - `op_laughs/dependencies.py`: route dependencies, named `…Dep`
 - `op_laughs/db/`: one service class per external store (`postgres.py`, `s3.py`), each with a module-level instance that the lifespan opens and closes
 - `op_laughs/routes/`: HTTP; `__init__.py` collects the routers
+- `op_laughs/seed.py`: dev-only seed command, run by `make seed`
+- `seed/`: JSON fixtures shared by the seed command and tests
 - `op_laughs/schemas/`: Pydantic
 - `op_laughs/models/`: SQLAlchemy
 - `op_laughs/services/`: queries and rules
@@ -38,6 +40,10 @@ Each area has one file of the same name in `routes/`, `schemas/`, `models/`, and
 - Upload flow: the API validates content type and size and returns a short-lived presigned PUT and object key → the browser PUTs → the client confirms → the API checks the object with `head_object`, then writes the `clips` row.
 - Object keys: `clips/<laugh-id>/<clip-id>.<ext>`, `portraits/<character-id>.<ext>`. Never derived from user filenames.
 - Allowed audio: `audio/mpeg`, `audio/ogg`, `audio/webm`, `audio/mp4`, with a configured maximum size.
+
+## Seed
+
+`make seed` upserts the fixtures in `backend/seed/` by slug and uploads generated tone/portrait media to the dev bucket. It is idempotent, excluded from the production image, and never runs on startup or in migrations.
 
 ## Tests
 

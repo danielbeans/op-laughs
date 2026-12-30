@@ -6,7 +6,7 @@ Website cataloging One Piece character laughs ("Shishishi", "Zehahaha", "Kuhahah
 
 ## Status
 
-Read-only catalog, end to end: browse and search laughs, characters, clip playback. There is no seed data and no way to add any yet: uploads and editing wait on the auth decision. The frontend uses stock shadcn components until the design pass.
+Read-only catalog, end to end: browse and search laughs, characters, clip playback. `make seed` loads a small dev catalog into the dev database and bucket; there is no write API or upload/edit UI yet, which waits on the auth decision. The frontend uses stock shadcn components until the design pass.
 
 ## Layout
 
@@ -40,6 +40,7 @@ Needs Linux, GNU make, Docker with the compose plugin, and the tools pinned in `
 
 - `make setup`: install dependencies
 - `make dev`: start the services, apply migrations, and run the site on `localhost:5173` and the API on `localhost:8080`, both with reload
+- `make seed`: upsert the dev catalog fixtures and upload their media (dev-only)
 - `./check.sh`: format, lint, types, generated files, tests without services. Under 25s, no Docker; you cannot finish a turn while it fails
 - `./check.sh full`: adds the lockfiles, all tests with the API's coverage floor, the frontend build, and the production image. Needs Docker
 - `make test-api args="-k health"`, `make test-web args="-t search"`: run a subset
