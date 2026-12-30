@@ -32,7 +32,6 @@ def main() -> None:
     postgres_service = postgres.POSTGRES_SERVICE
     s3_service = s3.S3_SERVICE
     engine = postgres_service.get_engine()
-    s3_service.get_client()
     try:
         with orm.Session(engine) as session:
             seed_catalog(session, s3_service)
