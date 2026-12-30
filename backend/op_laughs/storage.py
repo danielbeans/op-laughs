@@ -4,6 +4,8 @@ from botocore.config import Config
 
 from op_laughs.config import Settings
 
+MEDIA_URL_SECONDS = 3600
+
 
 def make_s3_client(settings: Settings) -> BaseClient:
     addressing_style = "path" if settings.s3_use_path_style else "virtual"
@@ -23,4 +25,12 @@ def make_s3_client(settings: Settings) -> BaseClient:
             read_timeout=10,
             retries={"total_max_attempts": 2},
         ),
+    )
+
+
+def presign_get(s3: BaseClient, bucket: str, key: str) -> str:
+    return s3.generate_presigned_url(
+        "get_object",
+        Params={"Bucket": bucket, "Key": key},
+        ExpiresIn=MEDIA_URL_SECONDS,
     )

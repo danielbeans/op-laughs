@@ -8,18 +8,21 @@ FastAPI service. Repo-wide rules live in `../AGENTS.md`; run commands through th
 - `op_laughs/config.py`: `Settings`, read from the environment at startup
 - `op_laughs/db.py`: SQLAlchemy `Base` and engine
 - `op_laughs/storage.py`: S3 client
+- `op_laughs/deps.py`: route dependencies: `SessionDep`, and `MediaUrl` to turn an object key into a presigned URL
+- `op_laughs/errors.py`: the error shape, domain errors, and their status codes
 - `op_laughs/health.py`: `/healthz` (process up), `/readyz` (database and bucket reachable)
+- `op_laughs/catalog/`: characters, laughs, clips
 - `migrations/`: Alembic; config is in `pyproject.toml`
 - `tests/`: pytest
 
-Add each area as a package, `op_laughs/<area>/`: `routes.py` (HTTP), `schemas.py` (Pydantic), `models.py` (SQLAlchemy), `services.py` (queries and rules). Services never import FastAPI or `schemas.py`. Import every `models.py` in `migrations/env.py`, or autogenerate won't see its tables.
+Add each area as a package, `op_laughs/<area>/`: `routes.py` (HTTP), `schemas.py` (Pydantic), `models.py` (SQLAlchemy), `services.py` (queries and rules). Services never import FastAPI or `schemas.py`. List every area in `migrations/env.py`, or autogenerate won't see its tables.
 
 ## HTTP
 
 - API routes live under `/api/v1`; health checks are unversioned.
 - Every route declares its response type. Run `make gen` after changing a route or schema.
 - Use `def` handlers: SQLAlchemy and boto3 are used synchronously here, and either one would block the event loop inside `async def`.
-- One JSON error shape. Domain errors map to status codes in one place. Never return SQL or S3 error text; log it.
+- One JSON error shape, `Error`. Services raise domain errors; `errors.py` maps them to status codes. Declare a route's error responses with it. Never return SQL or S3 error text; log it.
 
 ## Database
 
@@ -40,4 +43,4 @@ Add each area as a package, `op_laughs/<area>/`: `routes.py` (HTTP), `schemas.py
 
 - Tests that need Postgres or S3 are marked `integration`: they run in `make test` and `./check.sh full`, not in the fast gate.
 - Test database behavior against real Postgres and storage against SeaweedFS; don't mock them. Leave the dev data as you found it: roll back transactions, and use and clean up a test key prefix.
-- Test routes through `TestClient` and the real app.
+- Test routes through the `client` fixture: the real app on its own migrated, empty database. Add rows with the `session` fixture.

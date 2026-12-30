@@ -4,8 +4,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from op_laughs import health
+from op_laughs.catalog import routes as catalog
 from op_laughs.config import Settings
 from op_laughs.db import make_engine
+from op_laughs.errors import add_error_handlers
 from op_laughs.storage import make_s3_client
 
 
@@ -31,5 +33,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
         openapi_url="/api/openapi.json",
     )
+    add_error_handlers(app)
     app.include_router(health.router)
+    app.include_router(catalog.router)
     return app

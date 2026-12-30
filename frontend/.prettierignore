@@ -1,0 +1,11 @@
+dist/
+node_modules/
+pnpm-lock.yaml
+*.gen.ts
+*.md
+
+# Kept exactly as the shadcn CLI writes them
+components.json
+src/components/ui/
+src/components/theme-provider.tsx
+src/index.css

@@ -58,10 +58,281 @@
           }
         }
       }
+    },
+    "/api/v1/characters": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "List Characters",
+        "operationId": "list_characters_api_v1_characters_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Character"
+                  },
+                  "type": "array",
+                  "title": "Response List Characters Api V1 Characters Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/characters/{slug}": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Get Character",
+        "operationId": "get_character_api_v1_characters__slug__get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[^\\x00]*$",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Character"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/laughs": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "List Laughs",
+        "operationId": "list_laughs_api_v1_laughs_get",
+        "parameters": [
+          {
+            "name": "character",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[^\\x00]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this character's laughs",
+              "title": "Character"
+            },
+            "description": "Only this character's laughs"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[^\\x00]*$",
+              "description": "Part of a laugh's spelling or of the character's name",
+              "default": "",
+              "title": "Q"
+            },
+            "description": "Part of a laugh's spelling or of the character's name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Laugh"
+                  },
+                  "title": "Response List Laughs Api V1 Laughs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Character": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "epithet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epithet"
+          },
+          "portrait_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portrait Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "epithet",
+          "portrait_url"
+        ],
+        "title": "Character"
+      },
+      "CharacterRef": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name"
+        ],
+        "title": "CharacterRef"
+      },
+      "Clip": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "episode",
+              "chapter"
+            ],
+            "title": "Source"
+          },
+          "source_number": {
+            "type": "integer",
+            "title": "Source Number"
+          },
+          "timestamp_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "content_type",
+          "duration_ms",
+          "source",
+          "source_number",
+          "timestamp_ms"
+        ],
+        "title": "Clip"
+      },
+      "Error": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "Error",
+        "description": "Body of every error response."
+      },
       "Health": {
         "properties": {
           "status": {
@@ -73,6 +344,55 @@
         },
         "type": "object",
         "title": "Health"
+      },
+      "Laugh": {
+        "properties": {
+          "character": {
+            "$ref": "#/components/schemas/CharacterRef"
+          },
+          "romanized": {
+            "type": "string",
+            "title": "Romanized"
+          },
+          "japanese": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Japanese"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "clips": {
+            "items": {
+              "$ref": "#/components/schemas/Clip"
+            },
+            "type": "array",
+            "title": "Clips"
+          }
+        },
+        "type": "object",
+        "required": [
+          "character",
+          "romanized",
+          "japanese",
+          "notes",
+          "clips"
+        ],
+        "title": "Laugh"
       },
       "Readiness": {
         "properties": {
